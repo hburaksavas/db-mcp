@@ -1,32 +1,10 @@
-import fs from "node:fs";
-import path from "node:path";
-import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
-import { profileFile, profileSchema, readProfiles } from "../profiles.js";
-
-function save(alias, profile) {
-  const file = path.resolve(profileFile);
-  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  const lock = file + ".lock";
-  const temp = file + "." + randomUUID() + ".tmp";
-  const fd = fs.openSync(lock, "wx", 0o600);
-  try {
-    const profiles = readProfiles(file);
-    if (Object.hasOwn(profiles, alias))
-      throw Error("Bu profil adı zaten kullanılıyor.");
-    fs.writeFileSync(
-      temp,
-      JSON.stringify({ ...profiles, [alias]: profile }, null, 2) + "\n",
-      { flag: "wx", mode: 0o600 },
-    );
-    fs.renameSync(temp, file);
-  } finally {
-    fs.closeSync(fd);
-    fs.rmSync(lock, { force: true });
-    fs.rmSync(temp, { force: true });
-  }
-}
-
+import {
+  profileFile,
+  profileSchema,
+  readProfiles,
+  saveProfile,
+} from "../profiles.js";
 async function setup() {
   const input = createInterface({
     input: process.stdin,
@@ -72,7 +50,7 @@ async function setup() {
     );
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(passwordEnv))
       throw Error("Geçersiz ortam değişkeni adı.");
-    save(
+    saveProfile(
       alias,
       profileSchema.parse({ user, connectString, schemas, passwordEnv }),
     );

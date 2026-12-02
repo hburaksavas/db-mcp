@@ -2,9 +2,26 @@
 
 IntelliJ IDEA ve VS Code için yerel stdio MCP sunucusu. Yalnızca Oracle katalog sorgularını ve DDL metni almayı sunar. Uygulama tablolarını sorgulama, prosedür çalıştırma ve DDL uygulama aracı yoktur.
 
+## HTTP ile kullanım
+
+Node.js 22 veya üzeriyle proje dizininde `npm ci` çalıştırın. İlk Oracle bağlantısı için `npm run setup` ile profil oluşturun ve parola ortam değişkenini sunucuyu başlatacak terminalde erişilebilir yapın. Ardından `npm start` çalıştırın. Sunucu yalnızca bu bilgisayarda `http://127.0.0.1:3000` adresini dinler. Portu `PORT` ile belirleyebilirsiniz. Bu modda istemci standart HTTP GET kullanır. Stdio MCP istemcileri için ayrı başlangıç komutu `npm run start:mcp` olarak sunulur.
+
+Tarayıcıda [Bağlantı profilleri](http://127.0.0.1:3000/) ekranını açabilirsiniz. Profil adını, servis adresini, Oracle kullanıcısını ve şemaları girin. Windows’ta **Parolayı gir** seçeneğiyle Oracle parolasını yazabilir veya **Ortam değişkeni kullan** yöntemini seçebilirsiniz. Doğrudan girilen parola Windows DPAPI ile mevcut kullanıcı hesabına bağlı olarak şifrelenir. Ardından **Profili kaydet** seçeneğini kullanın. Kayıtlı profilin **Bağlantıyı sına** düğmesi Oracle oturumunu ve katalog erişimini kontrol eder. Yeni profiller hemen kullanılabilir. Parola ortam değişkenini sunucu başladıktan sonra Windows'ta tanımladıysanız yeni bir terminalden sunucuyu yeniden başlatın.
+
+HTTP erişimi olan bir AI istemcisine **“Önce `GET http://127.0.0.1:3000/api/guide` yanıtını oku, ardından istediğim Oracle nesnesini rehbere göre incele”** diyebilirsiniz. [JSON rehberi](http://127.0.0.1:3000/api/guide) profil seçimini, synonym çözümlemeyi, imza seçimini, sayfalamayı ve tüm katalog işlemlerinin güncel parametre şemalarını içerir. Yerel adres istemcinin çalıştığı bilgisayara aittir.
+
+[Örnek HTTP istekleri](examples/oracle.http) veya tarayıcı ile deneyebilirsiniz.
+
+- `GET /api/profiles` yapılandırılmış profil ve şemaları listeler.
+- `GET /api/profiles/{profil}/packages/{paket}?owner=BANKINGLIVE` paket bildirimini ve gövdesini okur. `owner` isteğe bağlıdır. Uzun sonuçlarda `next` nesnesini URL kodlamalı JSON olarak `cursor` parametresinde gönderin.
+- `GET /api/profiles/{profil}/packages/{paket}/routines/{uye}?limit=500` imzaları veya kaynağı getirir. `select_signature` sonucunda seçilen adayın `id` değerini `signature` parametresiyle gönderin. Devam için `offset=nextOffset` kullanın.
+- Diğer katalog işlemleri için `GET /api/metadata/{araç_adı}` kullanılır. Örneğin `/api/metadata/find_objects?profile=local-source-test&owner=CLS&term=SIPARIS`. Parametreler araçla aynıdır; yanıt doğrudan JSON döner.
+
+Yerel HTTP hizmeti aynı bilgisayardaki süreçlere açıktır. Kurum içi çok kullanıcılı dağıtım kullanıcı kimlik doğrulaması ve profil bazlı yetkilendirme gerektirir.
+
 ## Kurulum
 
-Node.js 22 veya üzeri ile proje dizininde `npm ci` çalıştırın. VS Code için depodaki `.vscode/mcp.json` dosyasından sunucuyu başlatın ve Copilot sohbetinde araçları etkinleştirin. IntelliJ IDEA'da Settings → Tools → AI Assistant → Model Context Protocol (MCP) altında stdio bağlantısı ekleyin. `examples/intellij.json` yapılandırmasını kullanın. Depoyu taşırsanız mutlak yolu güncelleyin.
+Node.js 22 veya üzeri ile proje dizininde `npm ci` çalıştırın. VS Code ile proje kökünü açın. Copilot ajanı kökteki `.mcp.json` dosyasını kullanır. Sohbette “oracle-analysis aracını kullanarak bağlantı profillerini listele” diyerek erişimi kontrol edebilirsiniz. Eski yapılandırmayı kullanan bir çalışma alanında geçiş yaparken `.vscode/mcp.json` içindeki `oracle-analysis` kaydını kaldırıp pencereyi yeniden yükleyin. IntelliJ IDEA'da Settings → Tools → AI Assistant → Model Context Protocol (MCP) altında stdio bağlantısı ekleyin. `examples/intellij.json` yapılandırmasını kullanın. Depoyu taşırsanız mutlak yolu güncelleyin.
 
 ## Oracle profilleri
 
@@ -90,3 +107,9 @@ IDE'yi yeniden açtığınızda her iki IDE aynı profili kullanabilir. Profil l
 Örneğin kullanıcı `CBSLIVE`, profil şemaları `BANKINGLIVE,CLS` ve `BANKINGLIVE.PKG_SIPARIS` synonym hedefi `CLS.PKG_SIPARIS_V2` olsun. `get_package_source` aracına profil ve `object=PKG_SIPARIS` verildiğinde izinli şemalar tam adla aranır. İsterseniz `owner=BANKINGLIVE` ile ilk aramayı sınırlandırabilirsiniz. Yerel synonym zinciri izinli şemalar içinde izlenir. Tek hedef varsa erişilebilen kaynak satırları döner. Sonuçtaki `resolution.candidates` gerçek paket adını, sahibini ve onu işaret eden adları gösterir. Devam sayfalarında gerçek sahip ve paket adını kullanın.
 
 Birden fazla hedef varsa `choose_target` sonucu gelir. Döngü, görünmeyen paket, profil dışındaki şema veya uzak veritabanı bağlantısı ayrıca bildirilir. Arama profil kapsamındaki görünür adlarla sınırlıdır; Oracle oturumunun bütün ad çözümleme kurallarını taklit etmez.
+
+## Tek paket üyesini okuma
+
+“PKG_SIPARIS.IPTAL_ET kaynağını getir” isteği için `get_routine_source` aracına paket ve üye adını ayrı girin. Synonym çözümlemesi paket okuma ile ortaktır. Bildirim ve gövdenin toplamında bir yanıt en çok 500 kaynak satırıdır. `lineCount` ile daha küçük bir sınır seçilebilir. `nextOffset` doluysa devamı kullanıcı isteğiyle, aynı hedef ve imza ile okunur. Sınır istemciye dönen satırlara uygulanır; sunucu üyeyi bulmak için seçilen paketin görünür kaynaklarını tarar.
+
+Aynı adlı farklı imzalar varsa araç seçilecek adayları verir. Paket bildirimi ve gövdesi arasında eşleşmeyen başlıklar ayrı aday olarak kalabilir. Yerel iç prosedürler paket üyesi sayılmaz. Koşullu derleme, desteklenmeyen sözdizimi veya eksik sınır için `boundary_unknown`; sarılmış kaynak için `wrapped` bildirilir. Sayfalar arasında paket değişirse okumayı baştan başlatın.

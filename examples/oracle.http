@@ -1,0 +1,11 @@
+@base = http://127.0.0.1:3000/api
+@profile = local-source-test
+
+### Bağlantı profilleri
+GET {{base}}/profiles
+
+### Synonym üzerinden paket kaynağı
+GET {{base}}/profiles/{{profile}}/packages/PKG_SIPARIS?owner=BANKINGLIVE
+
+### Prosedür imzaları veya kaynak (en fazla 500 satır)
+GET {{base}}/profiles/{{profile}}/packages/PKG_SIPARIS/routines/IPTAL_ET?owner=BANKINGLIVE&limit=500

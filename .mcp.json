@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "oracle-analysis": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./server.js"],
+      "cwd": ".",
+      "tools": ["*"]
+    }
+  }
+}
