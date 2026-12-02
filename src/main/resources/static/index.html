@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Oracle · Metadata</title>
+    <link rel="stylesheet" href="/ui.css" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">◉</span> Oracle <b>/</b> Katalog
+      </div>
+      <a class="local" href="/api/guide">API rehberi</a>
+    </header>
+    <main>
+      <h1>Bağlantı profilleri</h1>
+      <div class="layout">
+        <section class="card">
+          <h2>Yeni bağlantı</h2>
+          <form id="profile-form">
+            <label
+              >Profil adı<input
+                name="profile"
+                required
+                maxlength="128"
+                pattern="[A-Za-z0-9_\-]+"
+                placeholder="ör. dev"
+                autocomplete="off"
+            /></label>
+            <label
+              >Oracle bağlantı adresi veya TNS alias<input
+                name="connectString"
+                required
+                placeholder="sunucu:1521/servis veya APP_TEST"
+                spellcheck="false"
+            /></label>
+            <label
+              >TNS klasörü (isteğe bağlı)<input
+                name="configDir"
+                placeholder="C:\oracle\network\admin"
+                aria-describedby="tns-help"
+                spellcheck="false"
+            /></label>
+            <small id="tns-help"
+              >tnsnames.ora dosyasının bulunduğu klasörü girin. Boşsa sunucu
+              TNS_ADMIN değerini kullanır.</small
+            >
+            <label
+              >Oracle kullanıcısı<input
+                name="user"
+                autocomplete="username"
+                required
+                placeholder="METADATA_READER"
+                spellcheck="false"
+            /></label>
+            <label
+              >İzinli şemalar<input
+                name="schemas"
+                required
+                placeholder="APP, APP_CORE"
+                aria-describedby="schemas-help"
+            /></label>
+            <small id="schemas-help"
+              >Birden fazla şemayı virgülle ayırın.</small
+            >
+            <label
+              >Parola yöntemi
+              <select id="secret-mode">
+                <option value="password">Parolayı gir (şifreli sakla)</option>
+                <option value="passwordEnv">Ortam değişkeni kullan</option>
+              </select>
+            </label>
+            <div id="direct-secret">
+              <label
+                >Oracle parolası<input
+                  name="password"
+                  type="password"
+                  required
+                  autocomplete="new-password"
+                  maxlength="4096"
+              /></label>
+              <small
+                >Parola sunucuda AES-GCM ile şifrelenir.</small
+              >
+            </div>
+            <div id="env-secret" hidden>
+              <label
+                >Parola ortam değişkeni<input
+                  name="passwordEnv"
+                  disabled
+                  required
+                  pattern="[A-Za-z_][A-Za-z0-9_]*"
+                  placeholder="ORACLE_DEV_PASSWORD"
+                  spellcheck="false"
+              /></label>
+            </div>
+            <div class="actions">
+              <div class="button-row">
+                <button type="submit">Profili kaydet</button>
+                <button type="button" id="test-draft" class="secondary">
+                  Kaydetmeden sına
+                </button>
+              </div>
+              <output id="save-result" role="status"></output>
+            </div>
+          </form>
+        </section>
+        <section class="card saved">
+          <h2>Kayıtlı profiller <span id="count"></span></h2>
+          <div id="profiles"></div>
+          <output id="list-result" role="status"></output>
+        </section>
+      </div>
+      <section class="card explorer">
+        <h2>Metadata incele</h2>
+        <p>Veri modeli, kaynak kodu ve bağımlılık kataloglarını sorgular. Tablo satırları okunmaz.</p>
+        <form id="metadata-form">
+          <label>Bağlantı profili<select id="query-profile" required></select></label>
+          <label>Şema<select id="query-owner" required></select></label>
+          <label>İşlem<select id="query-operation" required></select></label>
+          <p id="operation-help"></p>
+          <div id="query-fields"></div>
+          <div class="button-row">
+            <button type="submit" id="query-run">Sorgula</button>
+            <button type="button" id="query-next" class="secondary" disabled>Sonraki sayfa</button>
+          </div>
+          <output id="query-status" role="status"></output>
+        </form>
+        <pre id="query-result" tabindex="0" aria-label="Metadata sonucu"></pre>
+      </section>
+    </main>
+    <script type="module" src="/explorer.js"></script>
+  </body>
+</html>

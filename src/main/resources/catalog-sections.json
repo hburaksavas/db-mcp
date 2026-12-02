@@ -1,0 +1,13 @@
+{
+  "plscope_settings": "SELECT type, plscope_settings FROM sys.all_plsql_object_settings WHERE owner=:owner AND name=:obj ORDER BY type",
+  "procedures": "SELECT object_name,procedure_name,overload,subprogram_id FROM sys.all_procedures WHERE owner=:owner AND object_name=:obj ORDER BY subprogram_id",
+  "columns": "SELECT column_id,column_name,data_type,data_type_owner,data_length,data_precision,data_scale,char_length,char_used,nullable,default_length,identity_column,virtual_column FROM sys.all_tab_cols WHERE owner=:owner AND table_name=:obj AND hidden_column='NO' ORDER BY column_id",
+  "comments": "SELECT column_name,comments FROM sys.all_col_comments WHERE owner=:owner AND table_name=:obj ORDER BY column_name",
+  "table_comment": "SELECT comments FROM sys.all_tab_comments WHERE owner=:owner AND table_name=:obj ORDER BY table_name",
+  "constraints": "SELECT c.constraint_name,c.constraint_type,k.column_name,k.position,c.r_owner,c.r_constraint_name,c.delete_rule,c.status,c.deferrable,c.deferred,c.validated,c.search_condition_vc FROM sys.all_constraints c LEFT JOIN sys.all_cons_columns k ON k.owner=c.owner AND k.constraint_name=c.constraint_name WHERE c.owner=:owner AND c.table_name=:obj ORDER BY c.constraint_name,k.position",
+  "indexes": "SELECT index_owner,index_name,column_name,column_position FROM sys.all_ind_columns WHERE table_owner=:owner AND table_name=:obj ORDER BY index_owner,index_name,column_position",
+  "triggers": "SELECT owner,trigger_name,triggering_event,status FROM sys.all_triggers WHERE table_owner=:owner AND table_name=:obj ORDER BY owner,trigger_name",
+  "arguments": "SELECT package_name,object_name,overload,subprogram_id,argument_name,position,in_out,data_type,type_owner,type_name FROM sys.all_arguments WHERE owner=:owner AND (package_name=:obj OR (package_name IS NULL AND object_name=:obj)) ORDER BY object_name,subprogram_id,sequence",
+  "synonyms": "SELECT table_owner,table_name,db_link FROM sys.all_synonyms WHERE owner=:owner AND synonym_name=:obj ORDER BY synonym_name",
+  "errors": "SELECT e.type,e.line,e.position,e.text,e.attribute,e.message_number,s.text AS source_text\n     FROM sys.all_errors e LEFT JOIN sys.all_source s\n       ON s.owner=e.owner AND s.name=e.name AND s.type=e.type AND s.line=e.line\n     WHERE e.owner=:owner AND e.name=:obj ORDER BY e.type,e.sequence"
+}

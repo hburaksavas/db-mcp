@@ -1,128 +1,83 @@
-# Oracle Analysis MCP
+# Oracle Metadata
 
-IntelliJ IDEA ve VS Code için yerel stdio MCP sunucusu. Yalnızca Oracle katalog sorgularını ve DDL metni almayı sunar. Uygulama tablolarını sorgulama, prosedür çalıştırma ve DDL uygulama aracı yoktur.
+Java 17 ve Spring Boot ile çalışan yerel Oracle metadata uygulaması. Bağlantı yönetimi ve metadata inceleme ekranı aynı JAR içinde sunulur. MCP sunucusu veya Node.js çalışma bağımlılığı yoktur.
 
-## HTTP ile kullanım
+## Çalıştırma
 
-Node.js 22 veya üzeriyle proje dizininde `npm ci` çalıştırın. İlk Oracle bağlantısı için `npm run setup` ile profil oluşturun ve parola ortam değişkenini sunucuyu başlatacak terminalde erişilebilir yapın. Ardından `npm start` çalıştırın. Sunucu yalnızca bu bilgisayarda `http://127.0.0.1:3000` adresini dinler. Portu `PORT` ile belirleyebilirsiniz. Bu modda istemci standart HTTP GET kullanır. Stdio MCP istemcileri için ayrı başlangıç komutu `npm run start:mcp` olarak sunulur.
-
-Tarayıcıda [Bağlantı profilleri](http://127.0.0.1:3000/) ekranını açabilirsiniz. Profil adını, servis adresini, Oracle kullanıcısını ve şemaları girin. Windows’ta **Parolayı gir** seçeneğiyle Oracle parolasını yazabilir veya **Ortam değişkeni kullan** yöntemini seçebilirsiniz. Doğrudan girilen parola Windows DPAPI ile mevcut kullanıcı hesabına bağlı olarak şifrelenir. Ardından **Profili kaydet** seçeneğini kullanın. Kayıtlı profilin **Bağlantıyı sına** düğmesi Oracle oturumunu ve katalog erişimini kontrol eder. **Kaydetmeden sına** ile formdaki bilgileri profil oluşturmadan deneyebilirsiniz. **Sil** seçeneği onaydan sonra seçili profili kaldırır. Yeni profiller hemen kullanılabilir. Parola ortam değişkenini sunucu başladıktan sonra Windows'ta tanımladıysanız yeni bir terminalden sunucuyu yeniden başlatın.
-
-HTTP erişimi olan bir AI istemcisine **“Önce `GET http://127.0.0.1:3000/api/guide` yanıtını oku, ardından istediğim Oracle nesnesini rehbere göre incele”** diyebilirsiniz. [JSON rehberi](http://127.0.0.1:3000/api/guide) profil seçimini, synonym çözümlemeyi, imza seçimini, sayfalamayı ve tüm katalog işlemlerinin güncel parametre şemalarını içerir. Yerel adres istemcinin çalıştığı bilgisayara aittir.
-
-[Örnek HTTP istekleri](examples/oracle.http) veya tarayıcı ile deneyebilirsiniz.
-
-- `GET /api/profiles` yapılandırılmış profil ve şemaları listeler.
-- `GET /api/profiles/{profil}/packages/{paket}?owner=APP` paket bildirimini ve gövdesini okur. `owner` isteğe bağlıdır. Uzun sonuçlarda `next` nesnesini URL kodlamalı JSON olarak `cursor` parametresinde gönderin.
-- `GET /api/profiles/{profil}/packages/{paket}/routines/{uye}?limit=500` imzaları veya kaynağı getirir. `select_signature` sonucunda seçilen adayın `id` değerini `signature` parametresiyle gönderin. Devam için `offset=nextOffset` kullanın.
-- Diğer katalog işlemleri için `GET /api/metadata/{araç_adı}` kullanılır. Örneğin `/api/metadata/find_objects?profile=test&owner=APP_CORE&term=ORDERS`. Parametreler araçla aynıdır; yanıt doğrudan JSON döner.
-
-Yerel HTTP hizmeti aynı bilgisayardaki süreçlere açıktır. Kurum içi çok kullanıcılı dağıtım kullanıcı kimlik doğrulaması ve profil bazlı yetkilendirme gerektirir.
-
-## Kurulum
-
-Node.js 22 veya üzeri ile proje dizininde `npm ci` çalıştırın. VS Code ile proje kökünü açın. Copilot ajanı kökteki `.mcp.json` dosyasını kullanır. Sohbette “oracle-analysis aracını kullanarak bağlantı profillerini listele” diyerek erişimi kontrol edebilirsiniz. Eski yapılandırmayı kullanan bir çalışma alanında geçiş yaparken `.vscode/mcp.json` içindeki `oracle-analysis` kaydını kaldırıp pencereyi yeniden yükleyin. IntelliJ IDEA'da Settings → Tools → AI Assistant → Model Context Protocol (MCP) altında stdio bağlantısı ekleyin. `examples/intellij.json` yapılandırmasını kullanın. Depoyu taşırsanız mutlak yolu güncelleyin.
-
-## Oracle profilleri
-
-Profil olmadan sunucu açılır. `examples/profiles.json` içeriğini kullanıcı dizininizin altındaki `.oracle-mcp/profiles.json` dosyasına kopyalayın. Alternatif dosya yolu için `ORACLE_MCP_CONFIG` ortam değişkenini kullanabilirsiniz. Her bağlantı için ayrı bir profil anahtarı ekleyin. Şema ve nesne adlarını Oracle sözlüğünde göründükleri biçimde girin. Parolayı profilin passwordEnv alanında isimlendirdiğiniz ortam değişkenine koyun. IDE sürecinin bu değişkeni devralmasını sağlayın. Profil değişince MCP sürecini yeniden başlatın.
-
-Oracle Thin sürücüsü ve sorgulardaki sayfalama için Oracle Database 12.1 veya üzeri hedeflenir. DBA ile ayrı bir metadata hesabı ve gereken katalog görünürlüğünü tanımlayın. Araçlar SYS.ALL_* görünümlerini kullanır. Başka şemaların kaynak kodu ve GET_DDL erişimi ayrıca doğrulanmalıdır. Boş bir liste yalnızca bu hesapla görünen sonuçları ifade eder. Profildeki şema listesi istenebilecek nesneleri sınırlar. Bu nesnelerin kaynak ve tanımları başka şemalara referans içerebilir.
-
-## TNS alias ile bağlantı
-
-`tnsnames.ora` içinde `APP_TEST` gibi bir alias varsa bağlantı adresi alanına bu adı girin. **TNS klasörü** alanına dosyanın bulunduğu klasörü yazabilir veya alanı boş bırakıp sunucunun `TNS_ADMIN` ortam değişkenini kullanabilirsiniz. Profildeki `configDir` önceliklidir.
-
-PowerShell'de geçerli terminal için örnek
+JDK 17 veya üzeri gerekir; derleme hedefi Java 17'dir. `JAVA_HOME` JDK dizinini göstermelidir. Maven Wrapper ilk derlemede Maven ve bağımlılıkları indirir.
 
 ```powershell
-$env:TNS_ADMIN = 'C:\oracle\network\admin'
-npm start
+.\mvnw.cmd clean verify
+java -jar target/oracle-metadata-1.0.0.jar
 ```
 
-Hem `TNS_ADMIN` hem `configDir` bir klasörü gösterir. Ayar HTTP ve MCP bağlantılarında geçerlidir. Sürücü Thin modunda çalıştığından `sqlnet.ora` ayarlarını okumaz ve Oracle kurulumunun `network/admin` klasörünü kendiliğinden aramaz.
+Linux/macOS: `./mvnw clean verify`. Geliştirme: `./mvnw spring-boot:run`. Paketlenmiş uygulama yalnızca Java gerektirir; Oracle Client kurulmaz.
 
-## İlk analiz
+Ön yüz: http://127.0.0.1:3000 — API rehberi: http://127.0.0.1:3000/api/guide
 
-Sohbette “Test profilindeki APP şemasında sipariş iptal akışını bul. Paket gövdesindeki ilgili satırları göster ve hangi tablolara yazıldığını açıkla.” diye sorun. Önce list_profiles ile bağlantıyı, ardından find_objects, find_comments ve search_source ile nesneleri bulun. get_source satırları, describe_object imzaları ve derleme hatalarını, dependencies doğrudan nesne bağımlılıklarını, foreign_keys kolon eşleşmelerini, get_ddl tam tanımı verir. Büyük sonuçlarda nextOffset ile devam edin. Dinamik SQL hedefleri ve wrapped paketlerin içeriği statik analizle eksik kalabilir.
+Varsayılan adres `127.0.0.1`, port `3000`'dir. `PORT` ile port değiştirilebilir. Uygulama yerel kullanım içindir; Host ve Origin kontrolleri yerel istekleri kabul eder.
 
-## Bağlantı geldiğinde ilk kontrol
+## Bağlantı tanımlama
 
-Sohbette örneğin “test profilinin APP şemasındaki PKG_ORDERS için PACKAGE BODY türüyle check_metadata_access çalıştır” deyin. Önceden bildiğiniz bir nesne seçin. Araç nesnenin katalog kaydını, kaynak satırlarını, doğrudan bağımlılık kayıtlarını ve DDL erişimini ayrı ayrı sınar. Sonuç yalnızca seçilen nesne ve tür için geçerlidir. `visible` sorgunun sonuç verdiğini, `no_visible_rows` görünür kayıt bulunamadığını, `query_failed` Oracle sorgusunun hata verdiğini gösterir. Tablo gibi PL/SQL kaynağı olmayan türler için kaynak kontrolü `not_applicable` döner.
+Ön yüzde profil adı, Oracle kullanıcısı, bağlantı adresi ve izinli şemaları girin. Parolayı doğrudan yazabilir veya sunucu sürecinin okuyabildiği bir ortam değişkenini seçebilirsiniz. Kaydetmeden ve kaydettikten sonra bağlantı sınanabilir. Sınama katalog sorgusu çalıştırır; tüm katalog yetkileri için `check_metadata_access` kullanın.
 
-Yerel MCP profil ve kapsam testlerini Oracle bağlantısı olmadan `npm test` ile çalıştırabilirsiniz.
-
-## Hazır analiz soruları
-
-MCP promptlarını destekleyen bir istemcide aşağıdaki şablonları seçebilirsiniz. Şablon hedefleri ve inceleme adımlarını modele iletir. Metadata araçlarını sohbet istemcisi çağırır.
-
-| Şablon | Girdiler | İnceleme |
-| --- | --- | --- |
-| `analyze_package` | Profil, şema, paket, isteğe bağlı alt program | İmzalar, iş kuralları, yazılan tablolar ve hata yolları |
-| `column_impact` | Profil, şema, tablo, kolon | Kolonun doğrulanmış kullanımları ve tablonun olası bağımlıları |
-| `compare_objects` | İki tarafın profil, şema ve nesne adları, ortak nesne türü | Kaynak veya DDL farkları ve olası davranış değişiklikleri |
-
-Örneğin paket gövdesi karşılaştırırken tür olarak `PACKAGE BODY` seçin. İstemciniz şablon seçimi sunmuyorsa aynı isteği sohbete “dev ve test profillerinde APP.PKG_ORDERS paket gövdelerini karşılaştır, değişen iş kurallarını satırlarıyla göster” şeklinde yazabilirsiniz.
-
-## Zamanlanmış işleri inceleme
-
-“Test profilinde APP şemasındaki hangi Scheduler işlerinin tanımında PKG_ORDERS geçiyor? Çağrı metnini ve sonraki çalışma zamanını göster.” sorusu için `find_scheduler_jobs` kullanılır. Araç işin kendi eylemini ve bağlı olduğu görünür programın eylemini getirir. Profilde izinli diğer şemalardaki programlar da çözümlenir. Birden fazla şemada iş aranacaksa her iş sahibi için aramayı tekrarlayın.
-
-Terimi boş bırakmak seçili şemadaki görünür işleri listeler. Program eylemi görünmüyorsa sonuçta boş kalır. İsim veya metin eşleşmesi bir adaydır; gerçek prosedür çağrısını eylem metninden kontrol edin. Zincir adımları ve dinamik çağrılar ayrıca inceleme gerektirir.
-
-## Kaynağı satır numarasıyla okuma
-
-Örneğin bir arama 4320. satırı bulursa `get_source` çağrısında `startLine: 4315` ve `lineCount: 11` kullanarak eşleşmenin her iki yanındaki beşer satırı okuyabilirsiniz. Satır numaraları 1’den başlar. Tek çağrıda 1–100 kaynak satırı döner. Devam sayfası için aynı başlangıç ve satır sayısını koruyup `offset` alanına `nextOffset` değerini verin. Varsayılan başlangıç 1, sayfa boyutu 100’dür.
-
-## Bir prosedürü çağıran kodu bulma
-
-Örneğin “Test ortamında APP.PKG_ORDERS.CANCEL_ORDER prosedürünü çağıran yerleri overload bazında ve kaynak satırlarıyla göster” diye sorabilirsiniz. `find_identifiers` ile önce paketteki `DECLARATION` kayıtlarından ilgili sembolün `signature` değerini bulun. Sonra çağıran kodun aranacağı her izinli şemada aynı imza ve `usage=CALL` ile sorgulayın. Bu ikinci sorguda `object` ve `type` boş bırakıldığında başka paketlerdeki çağrılar da aranır. Sonuçtaki nesne ve satırla `get_source` kullanarak çevresindeki kodu okuyabilirsiniz.
-
-Görünür çağrı sayısı derleyicinin topladığı kayıtlarla sınırlıdır. `describe_object` aracının `plscope_settings` bölümü nesnenin derleme ayarını gösterir. Paket bildirimi ve gövdesinin ayarları ayrı döner. Derleme kaydı eksikse kaynak metni üzerinden incelemeye devam edilir.
-
-## Terminalden canlı erişim doğrulaması
-
-`npm run verify` tanımlı profilleri ve izinli şemaları listeler. Bu çağrı için Oracle bağlantısı gerekmez. Bilinen bir nesnenin erişimini uçtan uca sınamak için proje dizininde şu komutu çalıştırın.
-
-```sh
-npm run verify -- test APP PKG_ORDERS "PACKAGE BODY"
+```text
+db-host:1521/app_service
+host1:1521,host2:1522,host3:1523/app_service
+jdbc:oracle:thin:@//db-host:1521/app_service
+APP_TEST
 ```
 
-Komut yerel MCP sürecini başlatır, Oracle erişim kontrollerini raporlar ve görünürse ilk kaynak satırını ve ilk DDL parçasını okur. Konsola yalnızca durum ve boyut bilgisi yazılır. Nesne, ilgili kaynak veya DDL okunamazsa çıkış kodu 1 olur. Bağımlılık listesinin boş olması tek başına hata sayılmaz.
+Tam `(DESCRIPTION=...)` tanımları da kullanılabilir. TNS alias için TNS klasörüne `tnsnames.ora` dosyasının klasörünü yazın. Profildeki `configDir`, sunucunun `TNS_ADMIN` değerinden önceliklidir. Ayar bağlantı başına JDBC özelliğidir; farklı profiller farklı klasörler kullanabilir. Boş satırlar ve `#` yorumları dosyada kalabilir. Her host/port ayrı `ADDRESS`, servis ise `CONNECT_DATA` içindeki `SERVICE_NAME` ile tanımlanır.
 
-## Paket içinde arama
+Profiller `${user.home}/.oracle-mcp/profiles.json` dosyasındadır. Önceki ortam değişkeni tabanlı profiller taşınmadan kullanılabilir. Yeni konum için `ORACLE_METADATA_CONFIG` belirleyin; eski `ORACLE_MCP_CONFIG` de geçiş uyumluluğu için okunur. Profil dosyası yeniden başlatma gerektirmeden okunur. Örnek: [examples/profiles.json](examples/profiles.json).
 
-“Test profilinde APP.PKG_ORDERS paket gövdesinde CANCEL_REASON geçen satırları göster” isteğinde `search_source` aracı `object=PKG_ORDERS` ve `type=PACKAGE BODY` filtrelerini kullanabilir. Filtreleri vermediğinizde arama seçili şemanın görünür kaynaklarını kapsar. Her sonuçta satırdaki ilk eşleşmenin sütunu (`MATCH_COLUMN`), alıntının başlangıç sütunu (`EXCERPT_START`) ve ilgili kod parçası yer alır. Sütunlar 1’den başlar.
+Doğrudan girilen parolalar Java AES-256-GCM ile şifrelenir. Anahtar yanındaki `profiles.json.key` dosyasında, yalnızca dosya sahibine erişim izniyle saklanır. Profil ve anahtar birlikte yedeklenmelidir. Alternatif olarak `ORACLE_METADATA_KEY` içine Base64 kodlanmış 32 baytlık anahtar verilebilir. Anahtar değişirse mevcut parolalar çözülemez. Ortam değişkeni yönteminde parola dosyaya yazılmaz.
 
-## INVALID nesneleri inceleme
+Eski Windows DPAPI `protectedPassword` kayıtları korunur, ancak Java sürümünde çözülmez: bu profilleri silip yeniden tanımlayın veya `passwordEnv` biçimine geçirin. API parola veya şifreli parola döndürmez.
 
-“Test profilinde APP şemasındaki INVALID nesneleri listele. Derleme hatalarını ilgili kaynak satırıyla göster.” isteği için `diagnose_invalid` şablonunu kullanabilirsiniz. İsteğe bağlı `object` alanı belirli bir nesneye odaklanır. `find_objects` aracındaki `status` filtresi desteklenen nesne türlerine uygulanır. `describe_object` içindeki `errors` bölümü hata veya uyarı türünü, Oracle mesajını, satırı, sütunu ve görünürse kaynak metnini verir. Görünür hata kaydı bulunmadığında teşhis eksik kalabilir.
+## Metadata API
 
-## Paketin tamamını okuma
+`GET /api/guide` işlemleri, parametre JSON şemalarını, varsayılanları ve sayfalama kurallarını canlı işlem kayıtlarından üretir. Örnek istekler: [examples/oracle.http](examples/oracle.http).
 
-“PKG_ORDERS kaynağını getir” isteği için `read_package` şablonu ve `get_package_source` aracı kullanılır. Aynı ad farklı ortamlarda bulunuyorsa profil ve şema ile seçim yapılır. Araç varsayılan olarak PACKAGE ve PACKAGE BODY bölümlerini bu sırayla okur. Yalnızca gövde için `part=body`, yalnızca bildirim için `part=spec` seçilebilir. Uzun kaynaklarda `next` değerini aynı hedef ve bölüm seçimiyle sonraki çağrının `cursor` alanına verin. `next=null` okumanın sonudur. Sayfalar ayrı katalog sorgularıdır; okuma sırasında yeniden derlenen paketlerde sürüm tutarlılığı garanti edilmez.
+| İşlem | Bilgi |
+| --- | --- |
+| `schema_overview` | Tür ve geçerlilik durumuna göre nesne sayıları |
+| `find_objects` | Nesneler, türleri, VALID/INVALID durumu |
+| `describe_object` | Kolonlar, yorumlar, constraint'ler, indeksler, tetikleyiciler, prosedürler, argümanlar, derleme hataları, synonym'ler, PL/Scope ayarları, sequence'ler, view/MView özellikleri, partition'lar, tipler ve görünür grant'ler |
+| `find_comments` | Tablo/kolon açıklamalarında arama |
+| `foreign_keys` | Gelen/giden yabancı anahtarlar ve kolon eşleşmeleri |
+| `dependencies` | Kullanan/kullanılan nesneler |
+| `search_source` | Kaynak metin arama ve satır numaraları |
+| `get_source` | Numaralı kaynak satırları |
+| `get_package_source` | Paket bildirimi/gövdesi ve yerel synonym çözümleme |
+| `get_routine_source` | Tek paket üyesi ve overload seçimi |
+| `find_identifiers` | PL/Scope imzaları ve çağrı yerleri |
+| `find_scheduler_jobs` | İş/program tanımları ve zamanlama |
+| `get_ddl` | DDL metni; yürütülmez |
+| `check_metadata_access` | Nesne/kaynak/bağımlılık/DDL erişim kontrolleri |
 
-## Bağlantı sihirbazı
+İşlemler `GET /api/metadata/{işlem}?profile=test&owner=APP&...` üzerinden çağrılır. Bilinmeyen alanlar, yinelenen parametreler, geçersiz türler ve kapsam dışındaki şemalar reddedilir. İsimler Oracle sözlüğündeki harf biçimiyle kullanılmalıdır. `owner`, paket işlemlerinde isteğe bağlıdır; izinli şemalarda tek hedef aranır. Diğer işlemlerde zorunludur.
 
-Proje klasöründe `npm run setup` çalıştırın. Profil adı, Oracle servis adresi, kullanıcı adı, izinli şemalar ve parola ortam değişkeninin adını girin. Yeni bağlantılar için komutu tekrarlayın. Eski profiller korunur. Sihirbaz parolanın kendisini istemez.
+Genel sayfalama `rows` ve `nextOffset` döndürür. Aynı filtrelerle `offset=nextOffset` gönderin; `null` sondur. Kaynak için `startLine`, `lineCount` (veya `limit`) kullanılabilir. `get_source` 100, rutin kaynağı 500 satırla sınırlıdır. DDL 1000 karakterlik parçalardır. Paket kaynağında `next` nesnesini URL kodlamalı JSON olarak `cursor` parametresine verin; `next=null` sondur. `select_signature` durumunda `options[].id` değerini `signature` olarak gönderin. Java sürümünde rutin imzaları yeniden üretilir; eski devam imzalarını kullanmayın.
 
-Windows'ta örneğin `dev` profilinin parolasını kullanıcı ortam değişkenine kaydetmek için PowerShell'de şu komutu çalıştırabilirsiniz. Parola ekranda veya komut geçmişinde görünmez. Kullanıcı ortam değişkenleri Windows kimlik bilgisi kasasından ayrı tutulur.
+Kolay yollar korunur:
 
-```powershell
-$oracleSecret = Read-Host 'Oracle parolası' -AsSecureString
-[Environment]::SetEnvironmentVariable('ORACLE_DEV_PASSWORD', [Net.NetworkCredential]::new('', $oracleSecret).Password, 'User')
+```text
+/api/profiles/test/packages/PKG_ORDERS?owner=APP
+/api/profiles/test/packages/PKG_ORDERS/routines/CANCEL_ORDER?owner=APP&limit=500
 ```
 
-IDE'yi yeniden açtığınızda her iki IDE aynı profili kullanabilir. Profil listesini `npm run verify` ile kontrol edebilirsiniz.
+Profil işlemleri: `GET /api/profiles`, `POST /api/profiles`, `DELETE /api/profiles`, `POST /api/profiles/test`. Kaydetme gövdesi `profile`, `user`, `connectString`, `schemas` ve `password` veya `passwordEnv` içerir; `configDir` isteğe bağlıdır. Silme ve kayıtlı profil sınaması `{"profile":"test"}` alır. Kaydetmeden sınama, profil adı hariç aynı bağlantı alanlarını alır.
 
-### Başka şemadaki paket için synonym kullanma
+## Erişim sınırı
 
-Örneğin kullanıcı `METADATA_READER`, profil şemaları `APP,APP_CORE` ve `APP.PKG_ORDERS` synonym hedefi `APP_CORE.PKG_ORDERS_V2` olsun. `get_package_source` aracına profil ve `object=PKG_ORDERS` verildiğinde izinli şemalar tam adla aranır. İsterseniz `owner=APP` ile ilk aramayı sınırlandırabilirsiniz. Yerel synonym zinciri izinli şemalar içinde izlenir. Tek hedef varsa erişilebilen kaynak satırları döner. Sonuçtaki `resolution.candidates` gerçek paket adını, sahibini ve onu işaret eden adları gösterir. Devam sayfalarında gerçek sahip ve paket adını kullanın.
+Yalnızca kodda tanımlı `SYS.ALL_*` katalog sorguları ve DDL okumak için `SYS.DUAL` üzerinden `DBMS_METADATA`/`DBMS_LOB` çağrıları çalıştırılır. Kullanıcıdan SQL kabul eden uç nokta yoktur. Tablo/view satırları, örnek veri, kolon değerleri ve histogramlar okunmaz. DML, DDL yürütme ve iş/prosedür çalıştırma yoktur. Bağlantılar `SET TRANSACTION READ ONLY` ile açılır; girişler bind parametreleridir.
 
-Birden fazla hedef varsa `choose_target` sonucu gelir. Döngü, görünmeyen paket, profil dışındaki şema veya uzak veritabanı bağlantısı ayrıca bildirilir. Arama profil kapsamındaki görünür adlarla sınırlıdır; Oracle oturumunun bütün ad çözümleme kurallarını taklit etmez.
+Veritabanı seviyesinde de sınır için DBA yalnızca gerekli katalog yetkilerine sahip ayrı bir metadata hesabı oluşturmalıdır; iş tablolarında `SELECT`/DML yetkileri vermeyin. Salt okunur işlem tek başına tablo okumayı engellemez: uygulamadaki sınır sabit sorgularla, veritabanındaki sınır hesap yetkileriyle sağlanır.
 
-## Tek paket üyesini okuma
+Oracle Database 12.1+ hedeflenir. Görünen metadata hesabın yetkilerine bağlıdır. Boş sonuç nesnenin yokluğu, gizli olması veya PL/Scope kayıtlarının toplanmaması anlamına gelebilir. Başka şema kaynakları ve `GET_DDL` erişimi ayrıca doğrulanmalıdır. Uzak synonym'ler izlenmez; yerel zincirler izinli şemalarla sınırlıdır. Dinamik SQL bağımlılıkları ve wrapped kaynaklar tam analiz edilemez. Kaynak ve DDL metinleri literal değerler ve başka şema isimleri içerebilir. Sayfalar arasında yeniden derleme olursa okumaya baştan başlayın.
 
-“PKG_ORDERS.CANCEL_ORDER kaynağını getir” isteği için `get_routine_source` aracına paket ve üye adını ayrı girin. Synonym çözümlemesi paket okuma ile ortaktır. Bildirim ve gövdenin toplamında bir yanıt en çok 500 kaynak satırıdır. `lineCount` ile daha küçük bir sınır seçilebilir. `nextOffset` doluysa devamı kullanıcı isteğiyle, aynı hedef ve imza ile okunur. Sınır istemciye dönen satırlara uygulanır; sunucu üyeyi bulmak için seçilen paketin görünür kaynaklarını tarar.
+## Doğrulama
 
-Aynı adlı farklı imzalar varsa araç seçilecek adayları verir. Paket bildirimi ve gövdesi arasında eşleşmeyen başlıklar ayrı aday olarak kalabilir. Yerel iç prosedürler paket üyesi sayılmaz. Koşullu derleme, desteklenmeyen sözdizimi veya eksik sınır için `boundary_unknown`; sarılmış kaynak için `wrapped` bildirilir. Sayfalar arasında paket değişirse okumayı baştan başlatın.
+`./mvnw clean verify` Java testlerini çalıştırır ve çalıştırılabilir JAR üretir. Testler Oracle olmadan parametre/kapsam sınırlarını, HTTP sözleşmelerini, katalog sorgularını, paket çözümlemesini, kaynak sayfalamayı ve parola saklamayı doğrular. Canlı Oracle için ön yüzde bağlantıyı sınayın ve bilinen nesnede `check_metadata_access` çalıştırın.

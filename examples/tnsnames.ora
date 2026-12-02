@@ -1,0 +1,15 @@
+# TNS alias: host/port and SERVICE_NAME values must match your database.
+
+APP_TEST =
+  (DESCRIPTION =
+    (ADDRESS_LIST =
+      (ADDRESS = (PROTOCOL = TCP)(HOST = host1)(PORT = 1521))
+      (ADDRESS = (PROTOCOL = TCP)(HOST = host2)(PORT = 1522))
+      (ADDRESS = (PROTOCOL = TCP)(HOST = host3)(PORT = 1523))
+    )
+
+    # Service shared by the three listeners
+    (CONNECT_DATA =
+      (SERVICE_NAME = app_service)
+    )
+  )

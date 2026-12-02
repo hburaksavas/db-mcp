@@ -1,6 +1,6 @@
 {
   "test": {
-    "user": "MCP_METADATA",
+    "user": "METADATA_READER",
     "connectString": "db-host:1521/service",
     "passwordEnv": "ORACLE_TEST_PASSWORD",
     "schemas": ["APP"]

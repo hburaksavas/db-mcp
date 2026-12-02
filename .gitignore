@@ -1,4 +1,12 @@
 node_modules/
+target/
+.idea/
+*.iml
+*.log
+*.key
+*.lock
+.playwright-cli/
+output/
 .env
 profiles.json
 !examples/profiles.json

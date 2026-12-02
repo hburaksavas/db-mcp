@@ -1,8 +1,47 @@
 @base = http://127.0.0.1:3000/api
 @profile = test
 
+### İşlemler ve parametre şemaları
+GET {{base}}/guide
+
 ### Bağlantı profilleri
 GET {{base}}/profiles
+
+### Profil ekleme (parola ortam değişkeni sunucu sürecinde tanımlı olmalı)
+POST {{base}}/profiles
+Content-Type: application/json
+
+{
+  "profile": "test",
+  "user": "METADATA_READER",
+  "connectString": "db-host:1521/app_service",
+  "schemas": ["APP"],
+  "passwordEnv": "ORACLE_TEST_PASSWORD"
+}
+
+### Kayıtlı bağlantıyı sınama
+POST {{base}}/profiles/test
+Content-Type: application/json
+
+{"profile":"{{profile}}"}
+
+### Şema özeti
+GET {{base}}/metadata/schema_overview?profile={{profile}}&owner=APP
+
+### Nesne arama
+GET {{base}}/metadata/find_objects?profile={{profile}}&owner=APP&term=ORDERS
+
+### Kolon tanımları (tablo verisi okunmaz)
+GET {{base}}/metadata/describe_object?profile={{profile}}&owner=APP&object=ORDERS&section=columns
+
+### Gelen yabancı anahtarlar
+GET {{base}}/metadata/foreign_keys?profile={{profile}}&owner=APP&object=ORDERS&direction=incoming
+
+### Paketin bağımlılıkları
+GET {{base}}/metadata/dependencies?profile={{profile}}&owner=APP&object=PKG_ORDERS&type=PACKAGE%20BODY&direction=uses
+
+### Derleme hataları ve kaynak satırları
+GET {{base}}/metadata/describe_object?profile={{profile}}&owner=APP&object=PKG_ORDERS&section=errors
 
 ### Synonym üzerinden paket kaynağı
 GET {{base}}/profiles/{{profile}}/packages/PKG_ORDERS?owner=APP
