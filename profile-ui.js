@@ -1,8 +1,13 @@
 import { protectPassword } from "./windows-password.js";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
-import { operations, RequestError } from "./oracle-catalog.js";
-import { profileFields, saveProfile, readProfiles } from "./profiles.js";
+import { testProfile, RequestError } from "./oracle-catalog.js";
+import {
+  deleteProfile,
+  profileFields,
+  saveProfile,
+  readProfiles,
+} from "./profiles.js";
 
 const alias = z
   .string()
@@ -10,15 +15,22 @@ const alias = z
   .refine((s) => !["__proto__", "constructor", "prototype"].includes(s));
 const fields = profileFields
   .extend({
-    profile: alias,
     schemas: z.array(z.string().trim().min(1).max(128)).min(1),
   })
   .strict();
 
-const input = z.union([
+const credentials = [
   fields.extend({ password: z.string().min(1).max(4096) }),
   fields.extend({ passwordEnv: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/) }),
-]);
+];
+const draftInput = z.union(credentials);
+const saveInput = z.union(
+  credentials.map((schema) => schema.extend({ profile: alias })),
+);
+const savedInput = z.object({ profile: z.string().min(1) }).strict();
+const testSuccess = {
+  message: "Oracle bağlantısı ve katalog sorgusu başarılı.",
+};
 const files = new Map([
   ["/", ["index.html", "text/html"]],
   ["/ui.js", ["ui.js", "text/javascript"]],
@@ -53,22 +65,43 @@ export async function profileAction(req, path) {
   } catch {
     throw new RequestError(400, "Form okunamadı.");
   }
-  if (path === "/api/profiles/test") {
-    const check = z.object({ profile: alias }).strict().safeParse(body);
-    if (!check.success)
+  if (req.method === "DELETE") {
+    const parsed = savedInput.safeParse(body);
+    if (!parsed.success)
       throw new RequestError(400, "Geçerli bir profil seçin.");
-    const all = readProfiles();
-    if (!Object.hasOwn(all, body.profile))
-      throw new RequestError(404, "Profil bulunamadı.");
-    await operations.get("find_objects").run({
-      profile: body.profile,
-      owner: all[body.profile].schemas[0],
-      term: "",
-      offset: 0,
-    });
-    return { message: "Oracle bağlantısı ve katalog sorgusu başarılı." };
+    let removed;
+    try {
+      removed = deleteProfile(parsed.data.profile);
+    } catch (err) {
+      if (err.code === "EEXIST")
+        throw new RequestError(
+          409,
+          "Profil dosyasını başka bir işlem güncelliyor.",
+        );
+      throw err;
+    }
+    if (!removed) throw new RequestError(404, "Profil bulunamadı.");
+    return { profile: parsed.data.profile };
   }
-  const parsed = input.safeParse(body);
+  if (path === "/api/profiles/test") {
+    const saved = savedInput.safeParse(body);
+    if (saved.success) {
+      const all = readProfiles();
+      if (!Object.hasOwn(all, saved.data.profile))
+        throw new RequestError(404, "Profil bulunamadı.");
+      await testProfile(all[saved.data.profile]);
+    } else {
+      const draft = draftInput.safeParse(body);
+      if (!draft.success)
+        throw new RequestError(
+          400,
+          "Bağlantı alanlarını ve parola yöntemini kontrol edin.",
+        );
+      await testProfile(draft.data);
+    }
+    return testSuccess;
+  }
+  const parsed = saveInput.safeParse(body);
   if (!parsed.success)
     throw new RequestError(
       400,

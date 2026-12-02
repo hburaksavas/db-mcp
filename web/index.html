@@ -30,24 +30,35 @@
                 autocomplete="off"
             /></label>
             <label
-              >Oracle bağlantı adresi<input
+              >Oracle bağlantı adresi veya TNS alias<input
                 name="connectString"
                 required
-                placeholder="sunucu:1521/servis"
+                placeholder="sunucu:1521/servis veya APP_TEST"
                 spellcheck="false"
             /></label>
+            <label
+              >TNS klasörü (isteğe bağlı)<input
+                name="configDir"
+                placeholder="C:\oracle\network\admin"
+                aria-describedby="tns-help"
+                spellcheck="false"
+            /></label>
+            <small id="tns-help"
+              >tnsnames.ora dosyasının bulunduğu klasörü girin. Boşsa sunucu
+              TNS_ADMIN değerini kullanır.</small
+            >
             <label
               >Oracle kullanıcısı<input
                 name="user"
                 required
-                placeholder="CBSLIVE"
+                placeholder="METADATA_READER"
                 spellcheck="false"
             /></label>
             <label
               >İzinli şemalar<input
                 name="schemas"
                 required
-                placeholder="BANKINGLIVE, CLS"
+                placeholder="APP, APP_CORE"
                 aria-describedby="schemas-help"
             /></label>
             <small id="schemas-help"
@@ -85,8 +96,13 @@
               /></label>
             </div>
             <div class="actions">
-              <button type="submit">Profili kaydet</button
-              ><output id="save-result" role="status"></output>
+              <div class="button-row">
+                <button type="submit">Profili kaydet</button>
+                <button type="button" id="test-draft" class="secondary">
+                  Kaydetmeden sına
+                </button>
+              </div>
+              <output id="save-result" role="status"></output>
             </div>
           </form>
         </section>

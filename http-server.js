@@ -89,16 +89,25 @@ const server = http.createServer(async (req, res) => {
     const path = new URL(req.url, "http://127.0.0.1").pathname;
     if (req.method === "GET" && servePage(path, res)) return;
     if (
-      req.method === "POST" &&
-      ["/api/profiles", "/api/profiles/test"].includes(path)
+      (req.method === "POST" &&
+        ["/api/profiles", "/api/profiles/test"].includes(path)) ||
+      (req.method === "DELETE" && path === "/api/profiles")
     ) {
       const data = await profileAction(req, path);
-      res.statusCode = path === "/api/profiles" ? 201 : 200;
+      res.statusCode =
+        path === "/api/profiles" && req.method === "POST" ? 201 : 200;
       res.end(JSON.stringify(data));
       return;
     }
     if (req.method !== "GET") {
-      res.setHeader("Allow", "GET");
+      res.setHeader(
+        "Allow",
+        path === "/api/profiles"
+          ? "GET, POST, DELETE"
+          : path === "/api/profiles/test"
+            ? "POST"
+            : "GET",
+      );
       throw new RequestError(405, "Use GET");
     }
     const data = await dispatch(new URL(req.url, "http://127.0.0.1"));

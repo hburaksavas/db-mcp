@@ -28,9 +28,9 @@ export const agentGuide = {
       "select_signature durumunda options[].header alanlarını göster. Seçilen options[].id değerini signature parametresiyle gönder. Bildirim ve gövde birlikte en fazla 500 satır döner. nextOffset doluysa toplamı bildir. Kullanıcı devam isterse aynı hedef, routine ve signature ile offset=nextOffset gönder.",
   },
   examples: [
-    "/api/profiles/local-source-test/packages/PKG_SIPARIS?owner=BANKINGLIVE",
-    "/api/profiles/local-source-test/packages/PKG_SIPARIS/routines/IPTAL_ET?owner=BANKINGLIVE&limit=500",
-    "/api/metadata/find_objects?profile=local-source-test&owner=CLS&term=SIPARIS",
+    "/api/profiles/test/packages/PKG_ORDERS?owner=APP",
+    "/api/profiles/test/packages/PKG_ORDERS/routines/CANCEL_ORDER?owner=APP&limit=500",
+    "/api/metadata/find_objects?profile=test&owner=APP_CORE&term=ORDERS",
   ],
   interpretation: [
     "Örnek profili ve nesne adlarını kullanıcının hedefiyle değiştir.",

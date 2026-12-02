@@ -5,12 +5,12 @@ function status(el, text, error = false) {
   el.textContent = text;
   el.classList.toggle("error", error);
 }
-async function api(path, data) {
+async function api(path, data, method = "POST") {
   const res = await fetch(
     path,
     data
       ? {
-          method: "POST",
+          method,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
         }
@@ -51,7 +51,29 @@ async function refresh() {
         test.disabled = false;
       }
     };
-    entry.append(title, names, test, result);
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "Sil";
+    remove.setAttribute("aria-label", profile + " profilini sil");
+    remove.onclick = async () => {
+      if (!window.confirm(profile + " profili silinsin mi?")) return;
+      remove.disabled = true;
+      test.disabled = true;
+      try {
+        await api("/api/profiles", { profile }, "DELETE");
+        status(listStatus, profile + " silindi.");
+        await refresh();
+      } catch (e) {
+        status(result, e.message, true);
+      } finally {
+        remove.disabled = false;
+        test.disabled = false;
+      }
+    };
+    const buttons = document.createElement("div");
+    buttons.className = "button-row";
+    buttons.append(test, remove);
+    entry.append(title, names, buttons, result);
     list.append(entry);
   }
 }
@@ -78,18 +100,30 @@ form.elements.profile.oninput = () => {
   if (!field.value || field.value === suggested) field.value = next;
   suggested = next;
 };
-form.onsubmit = async (event) => {
-  event.preventDefault();
-  const button = form.querySelector("button");
-  button.disabled = true;
+const saveButton = form.querySelector("[type=submit]");
+const testDraft = document.querySelector("#test-draft");
+function formData() {
+  const data = Object.fromEntries(
+    [...new FormData(form)].map(([k, v]) => [
+      k,
+      k === "password" ? v : v.trim(),
+    ]),
+  );
+  data.schemas = [...new Set(data.schemas.split(",").map((s) => s.trim()))];
+  if (!data.configDir) delete data.configDir;
+  return data;
+}
+async function submitProfile(testOnly) {
+  saveButton.disabled = testDraft.disabled = true;
   try {
-    const data = Object.fromEntries(
-      [...new FormData(form)].map(([k, v]) => [
-        k,
-        k === "password" ? v : v.trim(),
-      ]),
-    );
-    data.schemas = [...new Set(data.schemas.split(",").map((s) => s.trim()))];
+    const data = formData();
+    if (testOnly) {
+      delete data.profile;
+      status(saved, "Oracle bağlantısı sınanıyor…");
+      const result = await api("/api/profiles/test", data);
+      status(saved, result.message);
+      return;
+    }
     await api("/api/profiles", data);
     form.reset();
     changeMode();
@@ -100,7 +134,18 @@ form.onsubmit = async (event) => {
   } catch (e) {
     status(saved, e.message, true);
   } finally {
-    button.disabled = false;
+    saveButton.disabled = testDraft.disabled = false;
   }
+}
+form.onsubmit = (event) => {
+  event.preventDefault();
+  submitProfile(false);
+};
+testDraft.onclick = () => {
+  const name = form.elements.profile;
+  name.disabled = true;
+  const valid = form.reportValidity();
+  name.disabled = false;
+  if (valid) submitProfile(true);
 };
 refresh().catch((e) => status(listStatus, e.message, true));

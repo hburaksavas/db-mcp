@@ -2,7 +2,7 @@
   "mcpServers": {
     "oracle-analysis": {
       "command": "node",
-      "args": ["D:/dev/workspace/db-mcp/server.js"]
+      "args": ["C:/path/to/db-mcp/server.js"]
     }
   }
 }

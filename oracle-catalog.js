@@ -42,6 +42,51 @@ export class RequestError extends Error {
     this.status = status;
   }
 }
+async function withOracle(profile, run) {
+  const password = profile.password ?? (await profilePassword(profile));
+  if (!password)
+    throw new RequestError(
+      503,
+      "Profile password environment variable missing",
+    );
+  let db;
+  try {
+    db = await oracledb.getConnection({
+      user: profile.user,
+      password,
+      connectString: profile.connectString,
+      configDir: profile.configDir ?? process.env.TNS_ADMIN,
+    });
+    db.callTimeout = 15000;
+    return await run(
+      async (sql, binds) =>
+        (
+          await db.execute(sql, binds, {
+            outFormat: oracledb.OUT_FORMAT_OBJECT,
+          })
+        ).rows,
+    );
+  } catch (err) {
+    if (err instanceof RequestError) throw err;
+    throw new RequestError(
+      502,
+      "Oracle metadata request failed (" +
+        (err.code || "connection or catalog error") +
+        ")",
+    );
+  } finally {
+    if (db) await db.close();
+  }
+}
+
+export async function testProfile(profile) {
+  await withOracle(profile, (query) =>
+    query("SELECT 1 FROM sys.all_objects WHERE owner = :owner AND ROWNUM = 1", {
+      owner: profile.schemas[0],
+    }),
+  );
+}
+
 function tool(id, description, fields, run) {
   operations.set(id, {
     description,
@@ -54,43 +99,12 @@ function tool(id, description, fields, run) {
           403,
           "Profile or schema outside configured scope",
         );
-      const password = await profilePassword(p);
-      if (!password)
-        throw new RequestError(
-          503,
-          "Profile password environment variable missing",
-        );
-      let db;
-      try {
-        db = await oracledb.getConnection({
-          user: p.user,
-          password,
-          connectString: p.connectString,
-        });
-        db.callTimeout = 15000;
-        const query = async (sql, binds) =>
-          (
-            await db.execute(sql, binds, {
-              outFormat: oracledb.OUT_FORMAT_OBJECT,
-            })
-          ).rows;
-        return {
-          profile: args.profile,
-          owner: args.owner,
-          object: args.object,
-          ...(await run(args, query, p)),
-        };
-      } catch (err) {
-        if (err instanceof RequestError) throw err;
-        throw new RequestError(
-          502,
-          "Oracle metadata request failed (" +
-            (err.code || "connection or catalog error") +
-            ")",
-        );
-      } finally {
-        if (db) await db.close();
-      }
+      return withOracle(p, async (query) => ({
+        profile: args.profile,
+        owner: args.owner,
+        object: args.object,
+        ...(await run(args, query, p)),
+      }));
     },
   });
 }

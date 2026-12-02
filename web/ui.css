@@ -177,3 +177,17 @@ select {
   display: block;
   margin-top: 6px;
 }
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+button.secondary {
+  background: #eaf2ec;
+  color: #215443;
+}
+.entry button.danger {
+  background: #faeeeb;
+  color: #863629;
+}

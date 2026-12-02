@@ -36,7 +36,7 @@ test("stdio profile discovery and scope validation without Oracle", async (t) =>
       const base = { profile: "test", owner: "APP", object: "ORDERS" };
       const cases = {
         diagnose_invalid: { ...base },
-        read_package: { object: "PKG_SIPARIS" },
+        read_package: { object: "PKG_ORDERS" },
         analyze_package: { ...base, routine: "CANCEL_ORDER" },
         column_impact: { ...base, column: "STATUS" },
         compare_objects: {

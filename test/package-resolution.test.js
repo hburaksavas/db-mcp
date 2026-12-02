@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolvePackage } from "../package-resolution.js";
 
-const allowed = ["BANKINGLIVE", "CLS"];
+const allowed = ["APP", "APP_CORE"];
 const pkg = { KIND: "PACKAGE" };
 const synonym = (owner, object, dbLink = null) => ({
   KIND: "SYNONYM",
@@ -19,15 +19,15 @@ function lookup(catalog) {
 }
 test("deduplicates direct and chained names by the resolved package", async () => {
   const query = lookup({
-    "BANKINGLIVE.PKG": synonym("CLS", "ALIAS"),
-    "CLS.ALIAS": synonym("CLS", "PKG"),
-    "CLS.PKG": pkg,
+    "APP.PKG": synonym("APP_CORE", "ALIAS"),
+    "APP_CORE.ALIAS": synonym("APP_CORE", "PKG"),
+    "APP_CORE.PKG": pkg,
   });
   const r = await resolvePackage(query, allowed, "PKG");
   assert.equal(r.status, "resolved");
   assert.deepEqual(r.candidates, [
     {
-      owner: "CLS",
+      owner: "APP_CORE",
       object: "PKG",
       matchedNames: allowed.map((owner) => ({ owner, object: "PKG" })),
     },
@@ -35,16 +35,16 @@ test("deduplicates direct and chained names by the resolved package", async () =
 });
 test("different final packages require a choice unless owner is specified", async () => {
   const query = lookup({
-    "BANKINGLIVE.PKG": synonym("CLS", "REAL_PKG"),
-    "CLS.REAL_PKG": pkg,
-    "CLS.PKG": pkg,
+    "APP.PKG": synonym("APP_CORE", "REAL_PKG"),
+    "APP_CORE.REAL_PKG": pkg,
+    "APP_CORE.PKG": pkg,
   });
   assert.equal(
     (await resolvePackage(query, allowed, "PKG")).status,
     "choose_target",
   );
   assert.equal(
-    (await resolvePackage(query, allowed, "PKG", "BANKINGLIVE")).candidates[0]
+    (await resolvePackage(query, allowed, "PKG", "APP")).candidates[0]
       .object,
     "REAL_PKG",
   );
@@ -52,12 +52,12 @@ test("different final packages require a choice unless owner is specified", asyn
 test("reports inaccessible, cyclic and remote synonym targets", async () => {
   for (const [row, reason] of [
     [synonym("OTHER", "X"), "outside_profile"],
-    [synonym("CLS", "MISSING"), "target_not_visible_as_package"],
-    [synonym("BANKINGLIVE", "PKG"), "synonym_cycle"],
-    [synonym("CLS", "X", "REMOTE"), "remote_target"],
+    [synonym("APP_CORE", "MISSING"), "target_not_visible_as_package"],
+    [synonym("APP", "PKG"), "synonym_cycle"],
+    [synonym("APP_CORE", "X", "REMOTE"), "remote_target"],
   ]) {
     const r = await resolvePackage(
-      lookup({ "BANKINGLIVE.PKG": row }),
+      lookup({ "APP.PKG": row }),
       allowed,
       "PKG",
     );

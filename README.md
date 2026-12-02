@@ -6,16 +6,16 @@ IntelliJ IDEA ve VS Code için yerel stdio MCP sunucusu. Yalnızca Oracle katalo
 
 Node.js 22 veya üzeriyle proje dizininde `npm ci` çalıştırın. İlk Oracle bağlantısı için `npm run setup` ile profil oluşturun ve parola ortam değişkenini sunucuyu başlatacak terminalde erişilebilir yapın. Ardından `npm start` çalıştırın. Sunucu yalnızca bu bilgisayarda `http://127.0.0.1:3000` adresini dinler. Portu `PORT` ile belirleyebilirsiniz. Bu modda istemci standart HTTP GET kullanır. Stdio MCP istemcileri için ayrı başlangıç komutu `npm run start:mcp` olarak sunulur.
 
-Tarayıcıda [Bağlantı profilleri](http://127.0.0.1:3000/) ekranını açabilirsiniz. Profil adını, servis adresini, Oracle kullanıcısını ve şemaları girin. Windows’ta **Parolayı gir** seçeneğiyle Oracle parolasını yazabilir veya **Ortam değişkeni kullan** yöntemini seçebilirsiniz. Doğrudan girilen parola Windows DPAPI ile mevcut kullanıcı hesabına bağlı olarak şifrelenir. Ardından **Profili kaydet** seçeneğini kullanın. Kayıtlı profilin **Bağlantıyı sına** düğmesi Oracle oturumunu ve katalog erişimini kontrol eder. Yeni profiller hemen kullanılabilir. Parola ortam değişkenini sunucu başladıktan sonra Windows'ta tanımladıysanız yeni bir terminalden sunucuyu yeniden başlatın.
+Tarayıcıda [Bağlantı profilleri](http://127.0.0.1:3000/) ekranını açabilirsiniz. Profil adını, servis adresini, Oracle kullanıcısını ve şemaları girin. Windows’ta **Parolayı gir** seçeneğiyle Oracle parolasını yazabilir veya **Ortam değişkeni kullan** yöntemini seçebilirsiniz. Doğrudan girilen parola Windows DPAPI ile mevcut kullanıcı hesabına bağlı olarak şifrelenir. Ardından **Profili kaydet** seçeneğini kullanın. Kayıtlı profilin **Bağlantıyı sına** düğmesi Oracle oturumunu ve katalog erişimini kontrol eder. **Kaydetmeden sına** ile formdaki bilgileri profil oluşturmadan deneyebilirsiniz. **Sil** seçeneği onaydan sonra seçili profili kaldırır. Yeni profiller hemen kullanılabilir. Parola ortam değişkenini sunucu başladıktan sonra Windows'ta tanımladıysanız yeni bir terminalden sunucuyu yeniden başlatın.
 
 HTTP erişimi olan bir AI istemcisine **“Önce `GET http://127.0.0.1:3000/api/guide` yanıtını oku, ardından istediğim Oracle nesnesini rehbere göre incele”** diyebilirsiniz. [JSON rehberi](http://127.0.0.1:3000/api/guide) profil seçimini, synonym çözümlemeyi, imza seçimini, sayfalamayı ve tüm katalog işlemlerinin güncel parametre şemalarını içerir. Yerel adres istemcinin çalıştığı bilgisayara aittir.
 
 [Örnek HTTP istekleri](examples/oracle.http) veya tarayıcı ile deneyebilirsiniz.
 
 - `GET /api/profiles` yapılandırılmış profil ve şemaları listeler.
-- `GET /api/profiles/{profil}/packages/{paket}?owner=BANKINGLIVE` paket bildirimini ve gövdesini okur. `owner` isteğe bağlıdır. Uzun sonuçlarda `next` nesnesini URL kodlamalı JSON olarak `cursor` parametresinde gönderin.
+- `GET /api/profiles/{profil}/packages/{paket}?owner=APP` paket bildirimini ve gövdesini okur. `owner` isteğe bağlıdır. Uzun sonuçlarda `next` nesnesini URL kodlamalı JSON olarak `cursor` parametresinde gönderin.
 - `GET /api/profiles/{profil}/packages/{paket}/routines/{uye}?limit=500` imzaları veya kaynağı getirir. `select_signature` sonucunda seçilen adayın `id` değerini `signature` parametresiyle gönderin. Devam için `offset=nextOffset` kullanın.
-- Diğer katalog işlemleri için `GET /api/metadata/{araç_adı}` kullanılır. Örneğin `/api/metadata/find_objects?profile=local-source-test&owner=CLS&term=SIPARIS`. Parametreler araçla aynıdır; yanıt doğrudan JSON döner.
+- Diğer katalog işlemleri için `GET /api/metadata/{araç_adı}` kullanılır. Örneğin `/api/metadata/find_objects?profile=test&owner=APP_CORE&term=ORDERS`. Parametreler araçla aynıdır; yanıt doğrudan JSON döner.
 
 Yerel HTTP hizmeti aynı bilgisayardaki süreçlere açıktır. Kurum içi çok kullanıcılı dağıtım kullanıcı kimlik doğrulaması ve profil bazlı yetkilendirme gerektirir.
 
@@ -29,13 +29,26 @@ Profil olmadan sunucu açılır. `examples/profiles.json` içeriğini kullanıc�
 
 Oracle Thin sürücüsü ve sorgulardaki sayfalama için Oracle Database 12.1 veya üzeri hedeflenir. DBA ile ayrı bir metadata hesabı ve gereken katalog görünürlüğünü tanımlayın. Araçlar SYS.ALL_* görünümlerini kullanır. Başka şemaların kaynak kodu ve GET_DDL erişimi ayrıca doğrulanmalıdır. Boş bir liste yalnızca bu hesapla görünen sonuçları ifade eder. Profildeki şema listesi istenebilecek nesneleri sınırlar. Bu nesnelerin kaynak ve tanımları başka şemalara referans içerebilir.
 
+## TNS alias ile bağlantı
+
+`tnsnames.ora` içinde `APP_TEST` gibi bir alias varsa bağlantı adresi alanına bu adı girin. **TNS klasörü** alanına dosyanın bulunduğu klasörü yazabilir veya alanı boş bırakıp sunucunun `TNS_ADMIN` ortam değişkenini kullanabilirsiniz. Profildeki `configDir` önceliklidir.
+
+PowerShell'de geçerli terminal için örnek
+
+```powershell
+$env:TNS_ADMIN = 'C:\oracle\network\admin'
+npm start
+```
+
+Hem `TNS_ADMIN` hem `configDir` bir klasörü gösterir. Ayar HTTP ve MCP bağlantılarında geçerlidir. Sürücü Thin modunda çalıştığından `sqlnet.ora` ayarlarını okumaz ve Oracle kurulumunun `network/admin` klasörünü kendiliğinden aramaz.
+
 ## İlk analiz
 
 Sohbette “Test profilindeki APP şemasında sipariş iptal akışını bul. Paket gövdesindeki ilgili satırları göster ve hangi tablolara yazıldığını açıkla.” diye sorun. Önce list_profiles ile bağlantıyı, ardından find_objects, find_comments ve search_source ile nesneleri bulun. get_source satırları, describe_object imzaları ve derleme hatalarını, dependencies doğrudan nesne bağımlılıklarını, foreign_keys kolon eşleşmelerini, get_ddl tam tanımı verir. Büyük sonuçlarda nextOffset ile devam edin. Dinamik SQL hedefleri ve wrapped paketlerin içeriği statik analizle eksik kalabilir.
 
 ## Bağlantı geldiğinde ilk kontrol
 
-Sohbette örneğin “test profilinin APP şemasındaki PKG_SIPARIS için PACKAGE BODY türüyle check_metadata_access çalıştır” deyin. Önceden bildiğiniz bir nesne seçin. Araç nesnenin katalog kaydını, kaynak satırlarını, doğrudan bağımlılık kayıtlarını ve DDL erişimini ayrı ayrı sınar. Sonuç yalnızca seçilen nesne ve tür için geçerlidir. `visible` sorgunun sonuç verdiğini, `no_visible_rows` görünür kayıt bulunamadığını, `query_failed` Oracle sorgusunun hata verdiğini gösterir. Tablo gibi PL/SQL kaynağı olmayan türler için kaynak kontrolü `not_applicable` döner.
+Sohbette örneğin “test profilinin APP şemasındaki PKG_ORDERS için PACKAGE BODY türüyle check_metadata_access çalıştır” deyin. Önceden bildiğiniz bir nesne seçin. Araç nesnenin katalog kaydını, kaynak satırlarını, doğrudan bağımlılık kayıtlarını ve DDL erişimini ayrı ayrı sınar. Sonuç yalnızca seçilen nesne ve tür için geçerlidir. `visible` sorgunun sonuç verdiğini, `no_visible_rows` görünür kayıt bulunamadığını, `query_failed` Oracle sorgusunun hata verdiğini gösterir. Tablo gibi PL/SQL kaynağı olmayan türler için kaynak kontrolü `not_applicable` döner.
 
 Yerel MCP profil ve kapsam testlerini Oracle bağlantısı olmadan `npm test` ile çalıştırabilirsiniz.
 
@@ -49,11 +62,11 @@ MCP promptlarını destekleyen bir istemcide aşağıdaki şablonları seçebili
 | `column_impact` | Profil, şema, tablo, kolon | Kolonun doğrulanmış kullanımları ve tablonun olası bağımlıları |
 | `compare_objects` | İki tarafın profil, şema ve nesne adları, ortak nesne türü | Kaynak veya DDL farkları ve olası davranış değişiklikleri |
 
-Örneğin paket gövdesi karşılaştırırken tür olarak `PACKAGE BODY` seçin. İstemciniz şablon seçimi sunmuyorsa aynı isteği sohbete “dev ve test profillerinde APP.PKG_SIPARIS paket gövdelerini karşılaştır, değişen iş kurallarını satırlarıyla göster” şeklinde yazabilirsiniz.
+Örneğin paket gövdesi karşılaştırırken tür olarak `PACKAGE BODY` seçin. İstemciniz şablon seçimi sunmuyorsa aynı isteği sohbete “dev ve test profillerinde APP.PKG_ORDERS paket gövdelerini karşılaştır, değişen iş kurallarını satırlarıyla göster” şeklinde yazabilirsiniz.
 
 ## Zamanlanmış işleri inceleme
 
-“Test profilinde APP şemasındaki hangi Scheduler işlerinin tanımında PKG_SIPARIS geçiyor? Çağrı metnini ve sonraki çalışma zamanını göster.” sorusu için `find_scheduler_jobs` kullanılır. Araç işin kendi eylemini ve bağlı olduğu görünür programın eylemini getirir. Profilde izinli diğer şemalardaki programlar da çözümlenir. Birden fazla şemada iş aranacaksa her iş sahibi için aramayı tekrarlayın.
+“Test profilinde APP şemasındaki hangi Scheduler işlerinin tanımında PKG_ORDERS geçiyor? Çağrı metnini ve sonraki çalışma zamanını göster.” sorusu için `find_scheduler_jobs` kullanılır. Araç işin kendi eylemini ve bağlı olduğu görünür programın eylemini getirir. Profilde izinli diğer şemalardaki programlar da çözümlenir. Birden fazla şemada iş aranacaksa her iş sahibi için aramayı tekrarlayın.
 
 Terimi boş bırakmak seçili şemadaki görünür işleri listeler. Program eylemi görünmüyorsa sonuçta boş kalır. İsim veya metin eşleşmesi bir adaydır; gerçek prosedür çağrısını eylem metninden kontrol edin. Zincir adımları ve dinamik çağrılar ayrıca inceleme gerektirir.
 
@@ -63,7 +76,7 @@ Terimi boş bırakmak seçili şemadaki görünür işleri listeler. Program eyl
 
 ## Bir prosedürü çağıran kodu bulma
 
-Örneğin “Test ortamında APP.PKG_SIPARIS.IPTAL_ET prosedürünü çağıran yerleri overload bazında ve kaynak satırlarıyla göster” diye sorabilirsiniz. `find_identifiers` ile önce paketteki `DECLARATION` kayıtlarından ilgili sembolün `signature` değerini bulun. Sonra çağıran kodun aranacağı her izinli şemada aynı imza ve `usage=CALL` ile sorgulayın. Bu ikinci sorguda `object` ve `type` boş bırakıldığında başka paketlerdeki çağrılar da aranır. Sonuçtaki nesne ve satırla `get_source` kullanarak çevresindeki kodu okuyabilirsiniz.
+Örneğin “Test ortamında APP.PKG_ORDERS.CANCEL_ORDER prosedürünü çağıran yerleri overload bazında ve kaynak satırlarıyla göster” diye sorabilirsiniz. `find_identifiers` ile önce paketteki `DECLARATION` kayıtlarından ilgili sembolün `signature` değerini bulun. Sonra çağıran kodun aranacağı her izinli şemada aynı imza ve `usage=CALL` ile sorgulayın. Bu ikinci sorguda `object` ve `type` boş bırakıldığında başka paketlerdeki çağrılar da aranır. Sonuçtaki nesne ve satırla `get_source` kullanarak çevresindeki kodu okuyabilirsiniz.
 
 Görünür çağrı sayısı derleyicinin topladığı kayıtlarla sınırlıdır. `describe_object` aracının `plscope_settings` bölümü nesnenin derleme ayarını gösterir. Paket bildirimi ve gövdesinin ayarları ayrı döner. Derleme kaydı eksikse kaynak metni üzerinden incelemeye devam edilir.
 
@@ -72,14 +85,14 @@ Görünür çağrı sayısı derleyicinin topladığı kayıtlarla sınırlıdı
 `npm run verify` tanımlı profilleri ve izinli şemaları listeler. Bu çağrı için Oracle bağlantısı gerekmez. Bilinen bir nesnenin erişimini uçtan uca sınamak için proje dizininde şu komutu çalıştırın.
 
 ```sh
-npm run verify -- test APP PKG_SIPARIS "PACKAGE BODY"
+npm run verify -- test APP PKG_ORDERS "PACKAGE BODY"
 ```
 
 Komut yerel MCP sürecini başlatır, Oracle erişim kontrollerini raporlar ve görünürse ilk kaynak satırını ve ilk DDL parçasını okur. Konsola yalnızca durum ve boyut bilgisi yazılır. Nesne, ilgili kaynak veya DDL okunamazsa çıkış kodu 1 olur. Bağımlılık listesinin boş olması tek başına hata sayılmaz.
 
 ## Paket içinde arama
 
-“Test profilinde APP.PKG_SIPARIS paket gövdesinde IPTAL_NEDENI geçen satırları göster” isteğinde `search_source` aracı `object=PKG_SIPARIS` ve `type=PACKAGE BODY` filtrelerini kullanabilir. Filtreleri vermediğinizde arama seçili şemanın görünür kaynaklarını kapsar. Her sonuçta satırdaki ilk eşleşmenin sütunu (`MATCH_COLUMN`), alıntının başlangıç sütunu (`EXCERPT_START`) ve ilgili kod parçası yer alır. Sütunlar 1’den başlar.
+“Test profilinde APP.PKG_ORDERS paket gövdesinde CANCEL_REASON geçen satırları göster” isteğinde `search_source` aracı `object=PKG_ORDERS` ve `type=PACKAGE BODY` filtrelerini kullanabilir. Filtreleri vermediğinizde arama seçili şemanın görünür kaynaklarını kapsar. Her sonuçta satırdaki ilk eşleşmenin sütunu (`MATCH_COLUMN`), alıntının başlangıç sütunu (`EXCERPT_START`) ve ilgili kod parçası yer alır. Sütunlar 1’den başlar.
 
 ## INVALID nesneleri inceleme
 
@@ -87,7 +100,7 @@ Komut yerel MCP sürecini başlatır, Oracle erişim kontrollerini raporlar ve g
 
 ## Paketin tamamını okuma
 
-“PKG_SIPARIS kaynağını getir” isteği için `read_package` şablonu ve `get_package_source` aracı kullanılır. Aynı ad farklı ortamlarda bulunuyorsa profil ve şema ile seçim yapılır. Araç varsayılan olarak PACKAGE ve PACKAGE BODY bölümlerini bu sırayla okur. Yalnızca gövde için `part=body`, yalnızca bildirim için `part=spec` seçilebilir. Uzun kaynaklarda `next` değerini aynı hedef ve bölüm seçimiyle sonraki çağrının `cursor` alanına verin. `next=null` okumanın sonudur. Sayfalar ayrı katalog sorgularıdır; okuma sırasında yeniden derlenen paketlerde sürüm tutarlılığı garanti edilmez.
+“PKG_ORDERS kaynağını getir” isteği için `read_package` şablonu ve `get_package_source` aracı kullanılır. Aynı ad farklı ortamlarda bulunuyorsa profil ve şema ile seçim yapılır. Araç varsayılan olarak PACKAGE ve PACKAGE BODY bölümlerini bu sırayla okur. Yalnızca gövde için `part=body`, yalnızca bildirim için `part=spec` seçilebilir. Uzun kaynaklarda `next` değerini aynı hedef ve bölüm seçimiyle sonraki çağrının `cursor` alanına verin. `next=null` okumanın sonudur. Sayfalar ayrı katalog sorgularıdır; okuma sırasında yeniden derlenen paketlerde sürüm tutarlılığı garanti edilmez.
 
 ## Bağlantı sihirbazı
 
@@ -104,12 +117,12 @@ IDE'yi yeniden açtığınızda her iki IDE aynı profili kullanabilir. Profil l
 
 ### Başka şemadaki paket için synonym kullanma
 
-Örneğin kullanıcı `CBSLIVE`, profil şemaları `BANKINGLIVE,CLS` ve `BANKINGLIVE.PKG_SIPARIS` synonym hedefi `CLS.PKG_SIPARIS_V2` olsun. `get_package_source` aracına profil ve `object=PKG_SIPARIS` verildiğinde izinli şemalar tam adla aranır. İsterseniz `owner=BANKINGLIVE` ile ilk aramayı sınırlandırabilirsiniz. Yerel synonym zinciri izinli şemalar içinde izlenir. Tek hedef varsa erişilebilen kaynak satırları döner. Sonuçtaki `resolution.candidates` gerçek paket adını, sahibini ve onu işaret eden adları gösterir. Devam sayfalarında gerçek sahip ve paket adını kullanın.
+Örneğin kullanıcı `METADATA_READER`, profil şemaları `APP,APP_CORE` ve `APP.PKG_ORDERS` synonym hedefi `APP_CORE.PKG_ORDERS_V2` olsun. `get_package_source` aracına profil ve `object=PKG_ORDERS` verildiğinde izinli şemalar tam adla aranır. İsterseniz `owner=APP` ile ilk aramayı sınırlandırabilirsiniz. Yerel synonym zinciri izinli şemalar içinde izlenir. Tek hedef varsa erişilebilen kaynak satırları döner. Sonuçtaki `resolution.candidates` gerçek paket adını, sahibini ve onu işaret eden adları gösterir. Devam sayfalarında gerçek sahip ve paket adını kullanın.
 
 Birden fazla hedef varsa `choose_target` sonucu gelir. Döngü, görünmeyen paket, profil dışındaki şema veya uzak veritabanı bağlantısı ayrıca bildirilir. Arama profil kapsamındaki görünür adlarla sınırlıdır; Oracle oturumunun bütün ad çözümleme kurallarını taklit etmez.
 
 ## Tek paket üyesini okuma
 
-“PKG_SIPARIS.IPTAL_ET kaynağını getir” isteği için `get_routine_source` aracına paket ve üye adını ayrı girin. Synonym çözümlemesi paket okuma ile ortaktır. Bildirim ve gövdenin toplamında bir yanıt en çok 500 kaynak satırıdır. `lineCount` ile daha küçük bir sınır seçilebilir. `nextOffset` doluysa devamı kullanıcı isteğiyle, aynı hedef ve imza ile okunur. Sınır istemciye dönen satırlara uygulanır; sunucu üyeyi bulmak için seçilen paketin görünür kaynaklarını tarar.
+“PKG_ORDERS.CANCEL_ORDER kaynağını getir” isteği için `get_routine_source` aracına paket ve üye adını ayrı girin. Synonym çözümlemesi paket okuma ile ortaktır. Bildirim ve gövdenin toplamında bir yanıt en çok 500 kaynak satırıdır. `lineCount` ile daha küçük bir sınır seçilebilir. `nextOffset` doluysa devamı kullanıcı isteğiyle, aynı hedef ve imza ile okunur. Sınır istemciye dönen satırlara uygulanır; sunucu üyeyi bulmak için seçilen paketin görünür kaynaklarını tarar.
 
 Aynı adlı farklı imzalar varsa araç seçilecek adayları verir. Paket bildirimi ve gövdesi arasında eşleşmeyen başlıklar ayrı aday olarak kalabilir. Yerel iç prosedürler paket üyesi sayılmaz. Koşullu derleme, desteklenmeyen sözdizimi veya eksik sınır için `boundary_unknown`; sarılmış kaynak için `wrapped` bildirilir. Sayfalar arasında paket değişirse okumayı baştan başlatın.
